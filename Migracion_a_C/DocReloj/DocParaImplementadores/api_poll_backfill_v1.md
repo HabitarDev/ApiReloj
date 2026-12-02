@@ -24,6 +24,8 @@ Los relojes Hikvision suelen servir HTTPS con un certificado autofirmado, a vece
 - uno que no la pasa se acepta solo si su huella está en la lista;
 - sin la variable, la validación es estricta.
 
+Con huellas configuradas, las llamadas ISAPI también aceptan `TLS_RSA_WITH_AES_256_CBC_SHA` y `TLS_RSA_WITH_AES_128_CBC_SHA`, después de los cifrados modernos. Es lo único que negocia el firmware viejo de Hikvision, y .NET en Linux los excluye por defecto. La huella fijada sigue autenticando al reloj.
+
 Esto aplica al backfill y al alta, modificación y baja de usuarios en el reloj. Para obtener la huella:
 
 ```bash
