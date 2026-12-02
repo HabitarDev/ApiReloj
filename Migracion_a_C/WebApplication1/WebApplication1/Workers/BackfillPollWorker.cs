@@ -15,35 +15,45 @@ public class BackfillPollWorker(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        var backlogPending = false;
         if (_options.RunOnStartup)
         {
-            await RunOnceSafeAsync(BackfillPollTriggers.Scheduled, stoppingToken);
+            backlogPending = await RunOnceSafeAsync(BackfillPollTriggers.Scheduled, stoppingToken);
         }
 
         var interval = TimeSpan.FromMinutes(Math.Max(1, _options.WorkerIntervalMinutes));
+        var catchUpInterval = TimeSpan.FromSeconds(Math.Max(5, _options.CatchUpIntervalSeconds));
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            await Task.Delay(interval, stoppingToken);
-            await RunOnceSafeAsync(BackfillPollTriggers.Scheduled, stoppingToken);
+            // Mientras quede historial pendiente, la próxima corrida llega antes.
+            await Task.Delay(backlogPending ? catchUpInterval : interval, stoppingToken);
+            backlogPending = await RunOnceSafeAsync(BackfillPollTriggers.Scheduled, stoppingToken);
         }
     }
 
-    private async Task RunOnceSafeAsync(string trigger, CancellationToken ct)
+    /// <returns>true when some clock still has history pending (catch-up).</returns>
+    private async Task<bool> RunOnceSafeAsync(string trigger, CancellationToken ct)
     {
         try
         {
             using var scope = _scopeFactory.CreateScope();
             var service = scope.ServiceProvider.GetRequiredService<IBackfillPollService>();
 
-            await service.EjecutarAsync(new BackfillPollRunRequestDto
+            var result = await service.EjecutarAsync(new BackfillPollRunRequestDto
             {
                 Trigger = trigger
             }, ct);
+
+            return HasPendingBacklog(result);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error en BackfillPollWorker trigger={Trigger}", trigger);
+            return false;
         }
     }
+
+    public static bool HasPendingBacklog(BackfillPollRunResultDto? result) =>
+        result?.Clocks?.Any(clock => clock.Note == Service.BackfillServicess.BackfillPollNotes.CatchUpPending) == true;
 }

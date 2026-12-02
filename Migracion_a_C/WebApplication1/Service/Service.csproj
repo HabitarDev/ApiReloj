@@ -13,6 +13,10 @@
     </ItemGroup>
 
     <ItemGroup>
+      <InternalsVisibleTo Include="Service.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
       <ProjectReference Include="..\IDataAcces\IDataAcces.csproj" />
       <ProjectReference Include="..\IServices\IServices.csproj" />
     </ItemGroup>
