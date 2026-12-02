@@ -39,7 +39,8 @@ Condiciones principales enviadas:
 - `maxResults` configurable;
 - `startTime` y `endTime`;
 - `timeReverseOrder=false`;
-- `isAttendanceInfo=true`.
+- `isAttendanceInfo=true`;
+- `major` y `minor`: por defecto `5` (eventos de acceso) y `0` (todos los subtipos). Se configuran con `BackfillPolling__AcsEventMajor` y `BackfillPolling__AcsEventMinor`. Algunos firmwares rechazan la búsqueda sin ellos (`400 MessageParametersLack "major"`).
 
 ## Cursores y ventanas
 
