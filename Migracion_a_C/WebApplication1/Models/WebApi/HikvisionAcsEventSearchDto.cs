@@ -30,6 +30,12 @@ public class HikvisionAcsEventCondDto
 
     [JsonPropertyName("isAttendanceInfo")]
     public bool IsAttendanceInfo { get; set; } = true;
+
+    [JsonPropertyName("major")]
+    public int Major { get; set; } = 5;
+
+    [JsonPropertyName("minor")]
+    public int Minor { get; set; }
 }
 
 public class HikvisionAcsEventSearchResponseDto

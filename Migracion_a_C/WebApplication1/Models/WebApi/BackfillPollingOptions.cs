@@ -14,4 +14,12 @@ public class BackfillPollingOptions
         new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     public int MaxWindowsPerRun { get; set; } = 5000;
+
+    /// <summary>
+    /// AcsEventCond.major / minor. Several Hikvision firmwares reject the search
+    /// without them (400 MessageParametersLack "major"). 5 is the access-event
+    /// category (fingerprint, face and card verifications); minor 0 means all.
+    /// </summary>
+    public int AcsEventMajor { get; set; } = 5;
+    public int AcsEventMinor { get; set; } = 0;
 }

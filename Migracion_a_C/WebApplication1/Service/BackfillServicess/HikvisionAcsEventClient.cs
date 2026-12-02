@@ -44,7 +44,9 @@ public class HikvisionAcsEventClient(
                 StartTime = FormatClockTime(fromUtc),
                 EndTime = FormatClockTime(toUtc),
                 TimeReverseOrder = timeReverseOrder,
-                IsAttendanceInfo = true
+                IsAttendanceInfo = true,
+                Major = _options.AcsEventMajor,
+                Minor = _options.AcsEventMinor
             }
         };
 
