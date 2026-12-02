@@ -52,12 +52,19 @@ Condiciones principales enviadas:
 
 ### Con cursor
 
-- Si el gap es mayor a `WindowMinutes`, procesa ventanas consecutivas desde el cursor.
+- Si el gap es mayor a `WindowMinutes`, procesa ventanas consecutivas de `CatchUpWindowMinutes` (1 día por defecto) desde el cursor.
 - Si el gap es menor o igual, vuelve a consultar la ventana reciente `[now-window, now]` como seguridad.
 
 El cursor avanza al final de cada ventana completada. Si una página o ventana falla, esa ventana no se considera completada.
 
-`MaxWindowsPerRun` limita catch-ups excesivos y provoca error si se supera.
+### Importación gradual del historial
+
+`MaxWindowsPerRun` es un tope por corrida, no un error. Por defecto son 31 ventanas de 1 día, o sea un mes de historia por corrida.
+
+- Si el historial pendiente es mayor, la corrida procesa el tope, persiste el cursor y devuelve en el reloj la nota `catch_up_pendiente`, con estado `ok`.
+- El worker programado repite a los `CatchUpIntervalSeconds` (60 s) mientras haya pendiente, y vuelve a `WorkerIntervalMinutes` cuando se pone al día.
+- Así, un reloj con años de marcas se importa completo en segundo plano, sin corridas largas ni intervención manual.
+- Los polls manuales también avanzan un tramo por vez.
 
 ## Paginación e idempotencia
 
@@ -154,7 +161,9 @@ El semáforo evita dos corridas simultáneas dentro de un proceso. Como no es un
     "HttpTimeoutSeconds": 30,
     "RunOnStartup": false,
     "BootstrapStartUtc": "2000-01-01T00:00:00Z",
-    "MaxWindowsPerRun": 5000
+    "MaxWindowsPerRun": 31,
+    "CatchUpWindowMinutes": 1440,
+    "CatchUpIntervalSeconds": 60
   }
 }
 ```

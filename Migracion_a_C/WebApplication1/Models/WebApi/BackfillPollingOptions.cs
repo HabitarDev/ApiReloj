@@ -13,7 +13,21 @@ public class BackfillPollingOptions
     public DateTimeOffset BootstrapStartUtc { get; set; } =
         new(2000, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    public int MaxWindowsPerRun { get; set; } = 5000;
+    /// <summary>
+    /// Upper bound of windows processed per run. When the backlog is larger the run
+    /// processes this many, persists the cursor and reports "catch_up_pendiente";
+    /// the next run continues from there (gradual history import).
+    /// </summary>
+    public int MaxWindowsPerRun { get; set; } = 31;
+
+    /// <summary>
+    /// Window size used to catch up a backlog (bootstrap or long gaps). Steady
+    /// state keeps WindowMinutes. A large window is cheap: each one is paginated.
+    /// </summary>
+    public int CatchUpWindowMinutes { get; set; } = 1440;
+
+    /// <summary>Delay before the next scheduled run while a backlog is pending.</summary>
+    public int CatchUpIntervalSeconds { get; set; } = 60;
 
     /// <summary>
     /// AcsEventCond.major / minor. Several Hikvision firmwares reject the search

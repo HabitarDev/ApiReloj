@@ -213,6 +213,11 @@ public class BackfillPollMantenimientoService(
         }
 
         result.Status = BackfillPollClockStatuses.Ok;
+        if (windows[^1].EndUtc < nowUtc)
+        {
+            result.Note = BackfillPollNotes.CatchUpPending;
+        }
+
         return result;
     }
 
@@ -262,6 +267,7 @@ public class BackfillPollMantenimientoService(
         CancellationToken ct)
     {
         var window = TimeSpan.FromMinutes(Math.Max(1, _options.WindowMinutes));
+        var catchUpWindow = TimeSpan.FromMinutes(Math.Max(_options.WindowMinutes, _options.CatchUpWindowMinutes));
 
         if (!reloj.LastPollEvent.HasValue)
         {
@@ -292,7 +298,7 @@ public class BackfillPollMantenimientoService(
                 return [];
             }
 
-            return SplitWindows(oldest.Value, nowUtc, window, _options.MaxWindowsPerRun);
+            return SplitWindows(oldest.Value, nowUtc, catchUpWindow, _options.MaxWindowsPerRun);
         }
 
         var gap = nowUtc - reloj.LastPollEvent.Value;
@@ -303,8 +309,8 @@ public class BackfillPollMantenimientoService(
             return [new PollWindow(nowUtc.Subtract(window), nowUtc)];
         }
 
-        // Gap grande: catch-up por ventanas consecutivas de 30 min.
-        return SplitWindows(reloj.LastPollEvent.Value, nowUtc, window, _options.MaxWindowsPerRun);
+        // Gap grande: catch-up por ventanas consecutivas, con tope por corrida.
+        return SplitWindows(reloj.LastPollEvent.Value, nowUtc, catchUpWindow, _options.MaxWindowsPerRun);
     }
 
     private async Task<WindowPollResult> PollWindowAsync(
@@ -389,7 +395,7 @@ public class BackfillPollMantenimientoService(
         return true;
     }
 
-    private static List<PollWindow> SplitWindows(
+    internal static List<PollWindow> SplitWindows(
         DateTimeOffset startInclusiveUtc,
         DateTimeOffset endInclusiveUtc,
         TimeSpan windowSize,
@@ -409,9 +415,10 @@ public class BackfillPollMantenimientoService(
             windows.Add(new PollWindow(cursor, next));
             cursor = next;
 
-            if (windows.Count > maxWindows)
+            if (windows.Count >= Math.Max(1, maxWindows))
             {
-                throw new InvalidOperationException("Cantidad de ventanas excede el maximo permitido");
+                // Tope por corrida: el resto queda para la próxima (cursor persistido por ventana).
+                break;
             }
         }
 
@@ -643,6 +650,12 @@ public class BackfillPollMantenimientoService(
         }
     }
 
-    private readonly record struct PollWindow(DateTimeOffset StartUtc, DateTimeOffset EndUtc);
+    internal readonly record struct PollWindow(DateTimeOffset StartUtc, DateTimeOffset EndUtc);
     private readonly record struct WindowPollResult(int Pages, int Inserted, int Duplicates, int Ignored);
+}
+
+public static class BackfillPollNotes
+{
+    /// <summary>The run hit MaxWindowsPerRun; older history is still pending.</summary>
+    public const string CatchUpPending = "catch_up_pendiente";
 }
