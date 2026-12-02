@@ -87,13 +87,23 @@ public class IsapiCertificatePinningTests
             Environment.SetEnvironmentVariable(IsapiHttpHandlerFactory.TrustedFingerprintsVariable, null);
             using (var strict = IsapiHttpHandlerFactory.Create())
             {
-                Assert.Null(strict.ServerCertificateCustomValidationCallback);
+                Assert.Null(strict.SslOptions.RemoteCertificateValidationCallback);
+                Assert.Null(strict.SslOptions.CipherSuitesPolicy);
             }
 
             Environment.SetEnvironmentVariable(IsapiHttpHandlerFactory.TrustedFingerprintsVariable, new string('A', 64));
             using (var pinned = IsapiHttpHandlerFactory.Create())
             {
-                Assert.NotNull(pinned.ServerCertificateCustomValidationCallback);
+                Assert.NotNull(pinned.SslOptions.RemoteCertificateValidationCallback);
+                if (!OperatingSystem.IsWindows())
+                {
+                    var suites = pinned.SslOptions.CipherSuitesPolicy!.AllowedCipherSuites!.ToList();
+                    Assert.Contains(TlsCipherSuite.TLS_RSA_WITH_AES_256_CBC_SHA, suites);
+                    Assert.Contains(TlsCipherSuite.TLS_RSA_WITH_AES_128_CBC_SHA, suites);
+                    Assert.True(
+                        suites.IndexOf(TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256)
+                        < suites.IndexOf(TlsCipherSuite.TLS_RSA_WITH_AES_256_CBC_SHA));
+                }
             }
         }
         finally

@@ -116,7 +116,7 @@ public class HikvisionAcsEventClient(
         return value.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:sszzz");
     }
 
-    private static HttpClientHandler BuildHandler() => IsapiHttpHandlerFactory.Create();
+    private static SocketsHttpHandler BuildHandler() => IsapiHttpHandlerFactory.Create();
 
     private static string BuildEndpoint(Reloj reloj)
     {

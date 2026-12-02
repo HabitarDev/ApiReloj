@@ -6,7 +6,7 @@ using System.Security.Cryptography.X509Certificates;
 namespace Service.Isapi;
 
 /// <summary>
-/// Builds the HttpClientHandler used for every ISAPI call to a Hikvision clock.
+/// Builds the HTTP handler used for every ISAPI call to a Hikvision clock.
 ///
 /// Hikvision clocks serve HTTPS with a factory self-signed certificate (often
 /// expired), reached through the residential's dynamic public IP, so neither a
@@ -14,15 +14,35 @@ namespace Service.Isapi;
 /// validation are accepted as usual. Otherwise the certificate is accepted only
 /// when its SHA-256 fingerprint is listed in ISAPI_TRUSTED_CERT_SHA256
 /// (certificate pinning). Without that variable the behaviour is unchanged:
-/// strict validation.
+/// strict validation and the platform's default cipher suites.
+///
+/// Older Hikvision firmware only negotiates TLS 1.2 with RSA key exchange and
+/// AES-CBC-SHA, which .NET on Linux leaves out of its defaults. When pins are
+/// configured, those two suites are appended after the modern ones for ISAPI
+/// calls only: the pinned fingerprint still authenticates the clock.
 /// </summary>
 public static class IsapiHttpHandlerFactory
 {
     public const string TrustedFingerprintsVariable = "ISAPI_TRUSTED_CERT_SHA256";
 
-    public static HttpClientHandler Create()
+    /// <summary>Modern suites first, then the two legacy ones old Hikvision firmware needs.</summary>
+    public static readonly IReadOnlyList<TlsCipherSuite> PinnedClockCipherSuites =
+    [
+        TlsCipherSuite.TLS_AES_256_GCM_SHA384,
+        TlsCipherSuite.TLS_AES_128_GCM_SHA256,
+        TlsCipherSuite.TLS_CHACHA20_POLY1305_SHA256,
+        TlsCipherSuite.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+        TlsCipherSuite.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+        TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+        TlsCipherSuite.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+        TlsCipherSuite.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
+        TlsCipherSuite.TLS_RSA_WITH_AES_256_CBC_SHA,
+        TlsCipherSuite.TLS_RSA_WITH_AES_128_CBC_SHA,
+    ];
+
+    public static SocketsHttpHandler Create()
     {
-        var handler = new HttpClientHandler();
+        var handler = new SocketsHttpHandler();
 
         var user = Environment.GetEnvironmentVariable("ISAPI_USER");
         var pass = Environment.GetEnvironmentVariable("ISAPI_PASSWORD");
@@ -34,8 +54,14 @@ public static class IsapiHttpHandlerFactory
         var pinned = ParseFingerprints(Environment.GetEnvironmentVariable(TrustedFingerprintsVariable));
         if (pinned.Count > 0)
         {
-            handler.ServerCertificateCustomValidationCallback =
+            handler.SslOptions.RemoteCertificateValidationCallback =
                 (_, certificate, _, errors) => IsTrusted(certificate, errors, pinned);
+
+            // CipherSuitesPolicy is not supported on Windows (Schannel decides there).
+            if (!OperatingSystem.IsWindows())
+            {
+                handler.SslOptions.CipherSuitesPolicy = new CipherSuitesPolicy(PinnedClockCipherSuites);
+            }
         }
 
         return handler;
@@ -66,7 +92,7 @@ public static class IsapiHttpHandlerFactory
     }
 
     public static bool IsTrusted(
-        X509Certificate2? certificate,
+        X509Certificate? certificate,
         SslPolicyErrors errors,
         IReadOnlySet<string> pinnedFingerprints)
     {
@@ -80,7 +106,7 @@ public static class IsapiHttpHandlerFactory
             return false;
         }
 
-        var fingerprint = Convert.ToHexString(SHA256.HashData(certificate.RawData));
+        var fingerprint = Convert.ToHexString(SHA256.HashData(certificate.GetRawCertData()));
         return pinnedFingerprints.Contains(fingerprint);
     }
 }

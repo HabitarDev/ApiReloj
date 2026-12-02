@@ -20,7 +20,7 @@ public class UserService (IResidentialService residentialService, IUserEntitySer
         string ipDestino = residencialBuscado._ipActual;
 
         // Credenciales Digest y validación TLS (pinning) del reloj: ver IsapiHttpHandlerFactory.
-        HttpClientHandler handler = IsapiHttpHandlerFactory.Create();
+        var handler = IsapiHttpHandlerFactory.Create();
 
         using HttpClient httpClient = new HttpClient(handler);
 
@@ -89,7 +89,7 @@ public class UserService (IResidentialService residentialService, IUserEntitySer
         string ipDestino = residencialBuscado._ipActual;
 
         // Credenciales Digest y validación TLS (pinning) del reloj: ver IsapiHttpHandlerFactory.
-        HttpClientHandler handler = IsapiHttpHandlerFactory.Create();
+        var handler = IsapiHttpHandlerFactory.Create();
 
         using HttpClient httpClient = new HttpClient(handler);
 
@@ -149,7 +149,7 @@ public class UserService (IResidentialService residentialService, IUserEntitySer
         string ipDestino = residencialBuscado._ipActual;
 
         // Credenciales Digest y validación TLS (pinning) del reloj: ver IsapiHttpHandlerFactory.
-        HttpClientHandler handler = IsapiHttpHandlerFactory.Create();
+        var handler = IsapiHttpHandlerFactory.Create();
 
         using HttpClient httpClient = new HttpClient(handler);
 
