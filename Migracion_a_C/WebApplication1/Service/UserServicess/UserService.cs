@@ -6,6 +6,7 @@ using IServices.IResidentials;
 using IServices.IUser;
 using Models.Dominio;
 using Models.WebApi.Users;
+using Service.Isapi;
 
 namespace Service.UserServicess;
 
@@ -18,15 +19,8 @@ public class UserService (IResidentialService residentialService, IUserEntitySer
         ResidentialDto residencialBuscado = _residentialService.GetById(dto._residentialId);
         string ipDestino = residencialBuscado._ipActual;
 
-        // Para ISAPI (Digest), si hay credenciales en variables de entorno,
-        // el handler las usa durante el challenge/response del reloj.
-        string? isapiUser = Environment.GetEnvironmentVariable("ISAPI_USER");
-        string? isapiPassword = Environment.GetEnvironmentVariable("ISAPI_PASSWORD");
-        HttpClientHandler handler = new HttpClientHandler();
-        if (!string.IsNullOrWhiteSpace(isapiUser) && !string.IsNullOrWhiteSpace(isapiPassword))
-        {
-            handler.Credentials = new NetworkCredential(isapiUser, isapiPassword);
-        }
+        // Credenciales Digest y validación TLS (pinning) del reloj: ver IsapiHttpHandlerFactory.
+        HttpClientHandler handler = IsapiHttpHandlerFactory.Create();
 
         using HttpClient httpClient = new HttpClient(handler);
 
@@ -94,15 +88,8 @@ public class UserService (IResidentialService residentialService, IUserEntitySer
         ResidentialDto residencialBuscado = _residentialService.GetById(dto._residentialId);
         string ipDestino = residencialBuscado._ipActual;
 
-        // Para ISAPI (Digest), si hay credenciales en variables de entorno,
-        // el handler las usa durante el challenge/response del reloj.
-        string? isapiUser = Environment.GetEnvironmentVariable("ISAPI_USER");
-        string? isapiPassword = Environment.GetEnvironmentVariable("ISAPI_PASSWORD");
-        HttpClientHandler handler = new HttpClientHandler();
-        if (!string.IsNullOrWhiteSpace(isapiUser) && !string.IsNullOrWhiteSpace(isapiPassword))
-        {
-            handler.Credentials = new NetworkCredential(isapiUser, isapiPassword);
-        }
+        // Credenciales Digest y validación TLS (pinning) del reloj: ver IsapiHttpHandlerFactory.
+        HttpClientHandler handler = IsapiHttpHandlerFactory.Create();
 
         using HttpClient httpClient = new HttpClient(handler);
 
@@ -161,15 +148,8 @@ public class UserService (IResidentialService residentialService, IUserEntitySer
         ResidentialDto residencialBuscado = _residentialService.GetById(dto._residentialId);
         string ipDestino = residencialBuscado._ipActual;
 
-        // Para ISAPI (Digest), si hay credenciales en variables de entorno,
-        // el handler las usa durante el challenge/response del reloj.
-        string? isapiUser = Environment.GetEnvironmentVariable("ISAPI_USER");
-        string? isapiPassword = Environment.GetEnvironmentVariable("ISAPI_PASSWORD");
-        HttpClientHandler handler = new HttpClientHandler();
-        if (!string.IsNullOrWhiteSpace(isapiUser) && !string.IsNullOrWhiteSpace(isapiPassword))
-        {
-            handler.Credentials = new NetworkCredential(isapiUser, isapiPassword);
-        }
+        // Credenciales Digest y validación TLS (pinning) del reloj: ver IsapiHttpHandlerFactory.
+        HttpClientHandler handler = IsapiHttpHandlerFactory.Create();
 
         using HttpClient httpClient = new HttpClient(handler);
 
