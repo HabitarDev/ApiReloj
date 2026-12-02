@@ -41,6 +41,7 @@ Security__Proxy__KnownNetworks__0=<cidr-overlay-traefik>
 
 ISAPI_USER=<usuario-isapi>
 ISAPI_PASSWORD=<password-isapi>
+ISAPI_TRUSTED_CERT_SHA256=<huella-sha256-del-certificado-del-reloj>
 BackfillPolling__RunOnStartup=false
 ```
 

@@ -18,6 +18,18 @@ POST http(s)://{Residential.IpActual}:{Reloj.Puerto}/ISAPI/AccessControl/AcsEven
 
 Se usa HTTPS cuando el puerto es `443` o `8443`; en los demás puertos se usa HTTP. Si existen `ISAPI_USER` e `ISAPI_PASSWORD`, el cliente responde al challenge Digest.
 
+Los relojes Hikvision suelen servir HTTPS con un certificado autofirmado, a veces vencido, y se los llama por la IP pública dinámica del residencial. Por eso la validación TLS estricta falla. `ISAPI_TRUSTED_CERT_SHA256` acepta una o más huellas SHA-256, separadas por coma, con o sin `:`:
+
+- un certificado que pasa la validación normal se acepta siempre;
+- uno que no la pasa se acepta solo si su huella está en la lista;
+- sin la variable, la validación es estricta.
+
+Esto aplica al backfill y al alta, modificación y baja de usuarios en el reloj. Para obtener la huella:
+
+```bash
+openssl s_client -connect <ip-publica>:<puerto> </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256
+```
+
 Condiciones principales enviadas:
 
 - `searchID` único por ventana;

@@ -6,6 +6,7 @@ using IServices.IBackfillPoll;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Models.WebApi;
+using Service.Isapi;
 
 namespace Service.BackfillServicess;
 
@@ -115,19 +116,7 @@ public class HikvisionAcsEventClient(
         return value.ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:sszzz");
     }
 
-    private static HttpClientHandler BuildHandler()
-    {
-        var handler = new HttpClientHandler();
-
-        var user = Environment.GetEnvironmentVariable("ISAPI_USER");
-        var pass = Environment.GetEnvironmentVariable("ISAPI_PASSWORD");
-        if (!string.IsNullOrWhiteSpace(user) && !string.IsNullOrWhiteSpace(pass))
-        {
-            handler.Credentials = new NetworkCredential(user, pass);
-        }
-
-        return handler;
-    }
+    private static HttpClientHandler BuildHandler() => IsapiHttpHandlerFactory.Create();
 
     private static string BuildEndpoint(Reloj reloj)
     {
